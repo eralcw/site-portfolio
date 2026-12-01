@@ -1,0 +1,2080 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Clarê Wilche — portfólio</title>
+  <meta name="description" content="Portfólio 3D de Clarê Wilche: um trem percorre sete estações, uma para cada projeto." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #0f1720;
+      --ink-soft: rgba(15, 23, 32, 0.68);
+      --dark: #11151c;
+      --dark-2: #12161c;
+      --line: rgba(255, 255, 255, 0.12);
+      --text-light: #e9eef3;
+      --text-muted: #b6c0ca;
+      --accent: #f0a55c;
+      --cream: #f5efe6;
+      --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { height: 100%; margin: 0; }
+
+    body {
+      overflow: hidden;
+      background: #cfe8ff;
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #scene { position: fixed; inset: 0; }
+    #scene canvas { display: block; }
+
+    /* Nome e status ------------------------------------------------ */
+
+    .top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 12;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px clamp(16px, 3vw, 34px);
+      pointer-events: none;
+    }
+
+    .identity h1 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: clamp(1.25rem, 2.1vw, 1.7rem);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+
+    .identity p {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    .status {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(18, 22, 28, 0.78);
+      backdrop-filter: blur(8px);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+
+    .pill strong {
+      font-family: var(--mono);
+      font-weight: 500;
+      font-size: 12px;
+      color: #fff;
+    }
+
+    .pill.is-done strong { color: var(--accent); }
+
+    /* Etiquetas das estações --------------------------------------- */
+
+    #labels {
+      position: fixed;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    .label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(18, 22, 28, 0.78);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .label.is-on { pointer-events: auto; cursor: pointer; }
+    .label.is-on:hover { border-color: var(--accent); }
+
+    /* Card do projeto ---------------------------------------------- */
+
+    .card {
+      position: fixed;
+      right: clamp(16px, 3vw, 34px);
+      bottom: clamp(16px, 3vw, 30px);
+      z-index: 20;
+      width: min(390px, calc(100vw - 32px));
+      padding: 26px 26px 24px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: var(--dark);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.4);
+      color: var(--text-light);
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+      transition: opacity 0.26s ease, transform 0.26s ease;
+    }
+
+    .card.is-open {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+    }
+
+    .card__close {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      border: 0;
+      background: none;
+      padding: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .card__close:hover { color: #fff; }
+
+    .card__kicker {
+      margin: 0 0 10px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+
+    .card__title {
+      margin: 0 0 10px;
+      font-family: var(--display);
+      font-size: 1.35rem;
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      padding-right: 30px;
+    }
+
+    .card__text {
+      margin: 0 0 20px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    .card__action {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: var(--cream);
+      color: var(--dark);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+
+    .card__action:hover { transform: translateY(-1px); background: #fff; }
+
+    /* Contato ------------------------------------------------------ */
+
+    .contact {
+      position: fixed;
+      left: clamp(16px, 3vw, 34px);
+      bottom: clamp(16px, 3vw, 30px);
+      z-index: 12;
+      display: flex;
+      gap: 8px;
+    }
+
+    .contact a {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(18, 22, 28, 0.78);
+      backdrop-filter: blur(8px);
+      color: var(--text-muted);
+      font-size: 11px;
+      text-decoration: none;
+      transition: color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .contact a:hover { color: #fff; border-color: var(--accent); }
+
+    /* Botão de toque ----------------------------------------------- */
+
+    .next {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      z-index: 12;
+      transform: translateX(-50%);
+      display: none;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(18, 22, 28, 0.82);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    @media (hover: none) {
+      .next { display: inline-flex; }
+      .contact { display: none; }
+    }
+
+    /* Ações da borda direita --------------------------------------- */
+
+    .side {
+      position: fixed;
+      top: 96px;
+      right: 0;
+      z-index: 14;
+      display: grid;
+      gap: 6px;
+    }
+
+    .side button {
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-right: 0;
+      border-radius: 12px 0 0 12px;
+      background: rgba(18, 22, 28, 0.78);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .side button:hover {
+      background: rgba(18, 22, 28, 0.94);
+      border-color: var(--accent);
+    }
+
+    .burger { display: grid; gap: 4px; width: 18px; }
+    .burger span { display: block; height: 2px; border-radius: 2px; background: #fff; }
+
+    .speaker { width: 18px; height: 18px; }
+    .speaker .slash { opacity: 0; }
+    .side button.is-muted .slash { opacity: 1; }
+    .side button.is-muted .wave { opacity: 0; }
+
+    /* Painel sobre -------------------------------------------------- */
+
+    .about {
+      position: fixed;
+      top: 90px;
+      right: 12px;
+      bottom: 24px;
+      z-index: 22;
+      width: min(380px, calc(100vw - 24px));
+      padding: 30px 26px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--dark);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.4);
+      color: var(--text-light);
+      opacity: 0;
+      transform: translateX(14px);
+      pointer-events: none;
+      transition: opacity 0.26s ease, transform 0.26s ease;
+    }
+
+    .about.is-open {
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+    }
+
+    .about__close {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      border: 0;
+      background: none;
+      padding: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .about__close:hover { color: #fff; }
+
+    .about__meta {
+      margin: 0 0 10px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+
+    .about h2 {
+      margin: 0 0 14px;
+      font-family: var(--display);
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .about p {
+      margin: 0 0 12px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    .about__list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      list-style: none;
+      margin: 18px 0 0;
+      padding: 0;
+    }
+
+    .about__list a {
+      display: inline-block;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      text-decoration: none;
+    }
+
+    .about__list a:hover { color: #fff; border-color: var(--accent); }
+
+    .about__keys {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.9;
+      color: var(--text-muted);
+    }
+
+    .about__credit {
+      margin-top: 20px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    /* Carregamento e erro ------------------------------------------ */
+
+    .loader, .fallback {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: grid;
+      place-items: center;
+      background: #cfe8ff;
+      transition: opacity 0.5s ease;
+    }
+
+    .loader.is-hidden { opacity: 0; pointer-events: none; }
+
+    .loader span, .fallback p {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: rgba(15, 23, 32, 0.6);
+    }
+
+    .fallback { display: none; text-align: center; padding: 24px; }
+    .fallback.is-visible { display: grid; }
+    .fallback p { max-width: 40ch; line-height: 1.6; }
+
+    @media (max-width: 720px) {
+      .top { flex-direction: column; gap: 10px; padding: 16px; }
+      .status { justify-content: flex-start; }
+      .card {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: auto;
+        padding: 22px 20px;
+      }
+      .card__action { width: 100%; justify-content: center; }
+      .side { top: 118px; }
+      .about {
+        top: 76px;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: auto;
+        padding: 26px 20px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card, .label, .loader { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="scene"></div>
+  <div id="labels" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="identity">
+      <h1>Clarê Wilche</h1>
+      <p>Ciência de Dados e Inteligência Artificial · Ciências Sociais</p>
+    </div>
+    <div class="status">
+      <span class="pill" id="counter-pill"><strong id="counter">0 / 7</strong> projetos</span>
+      <span class="pill">W/S ou scroll</span>
+    </div>
+  </header>
+
+  <aside class="card" id="card" aria-hidden="true">
+    <button class="card__close" id="card-close" type="button">fechar</button>
+    <p class="card__kicker" id="card-kicker"></p>
+    <h2 class="card__title" id="card-title"></h2>
+    <p class="card__text" id="card-text"></p>
+    <a class="card__action" id="card-link" href="#" target="_blank" rel="noreferrer">
+      Abrir repositório →
+    </a>
+  </aside>
+
+  <div class="contact">
+    <a href="mailto:clarewilche@outlook.com">e-mail</a>
+    <a href="https://github.com/eralcw" target="_blank" rel="noreferrer">GitHub</a>
+    <a href="https://www.linkedin.com/in/clare-wilche" target="_blank" rel="noreferrer">LinkedIn</a>
+  </div>
+
+  <div class="side">
+    <button id="menu-btn" type="button" aria-label="Sobre" aria-expanded="false" aria-controls="about">
+      <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
+    </button>
+    <button id="sound-btn" type="button" aria-label="Desativar som" aria-pressed="false">
+      <svg class="speaker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 9v6h4l5 4V5L8 9H4z"></path>
+        <path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7"></path>
+        <path class="wave" d="M19 6a9 9 0 0 1 0 12"></path>
+        <path class="slash" d="M3 3l18 18"></path>
+      </svg>
+    </button>
+  </div>
+
+  <aside class="about" id="about" aria-hidden="true" aria-label="Sobre">
+    <button class="about__close" id="about-close" type="button">fechar</button>
+    <p class="about__meta">Sobre</p>
+    <h2>Clarê Wilche</h2>
+    <p>Graduado em Ciências Sociais pela Unifesp e estudante de Ciência de Dados e Inteligência Artificial na PUC-SP.</p>
+    <p>Estagio na Bayer, onde automatizo processos e organizo dados regulatórios. Este site é um mundo 3D: um trem passa por sete estações, uma para cada projeto.</p>
+    <ul class="about__list">
+      <li><a href="mailto:clarewilche@outlook.com">e-mail</a></li>
+      <li><a href="https://github.com/eralcw" target="_blank" rel="noreferrer">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/clare-wilche" target="_blank" rel="noreferrer">LinkedIn</a></li>
+    </ul>
+    <p class="about__keys">
+      W/S ou scroll para dirigir<br>
+      Clique nas etiquetas para viajar<br>
+      L liga e desliga o som
+    </p>
+    <p class="about__credit">Feito com Three.js.</p>
+  </aside>
+
+  <button class="next" id="next" type="button">próxima estação</button>
+
+  <div class="loader" id="loader"><span>carregando</span></div>
+  <div class="fallback" id="fallback">
+    <p>Este navegador não conseguiu abrir a cena 3D. Tente atualizar a página ou usar outro navegador.</p>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    /* ============================================================
+       SEUS DADOS — edite só este bloco
+       ============================================================ */
+
+    const CONFIG = {
+      name: "Clarê Wilche",
+      maxSpeed: 9,
+
+      // Para tocar uma música de verdade, coloque o arquivo na pasta e
+      // escreva o caminho aqui, por exemplo: music: "audio/trem.mp3"
+      music: "",
+
+      projects: [
+        {
+          label: "TCC",
+          tag: "TCC · 2026",
+          title: "A infraestrutura como arena de poder",
+          summary: "473 mil interrupções de energia cruzadas com o Censo 2022. O DEC por distrito vai de 14,8 horas em Marsilac a 3,3 na Bela Vista.",
+          href: "https://github.com/eralcw/tcc_energia_2026"
+        },
+        {
+          label: "Peso avícola",
+          tag: "Machine learning · 2026",
+          title: "Prever o peso de um lote antes do abate",
+          summary: "Cinco modelos comparados com validação cruzada; o KNN ficou com erro médio de 97 gramas por lote.",
+          href: "https://github.com/eralcw/consultoria_1sem_2026"
+        },
+        {
+          label: "SQL",
+          tag: "Banco de dados · 2026",
+          title: "Do Excel a um banco relacional",
+          summary: "Dez tabelas no MySQL a partir de uma planilha única, com 5.813 linhas migradas.",
+          href: "https://github.com/eralcw/sql_1sem_2026"
+        },
+        {
+          label: "167 países",
+          tag: "Mineração de dados · 2026",
+          title: "Agrupar 167 países por necessidade, não por ranking",
+          summary: "K-Means e Ward sobre quatro indicadores, com a colinearidade assumida no relatório.",
+          href: "https://github.com/eralcw/mineracao_4semestre_paises"
+        },
+        {
+          label: "Nexus",
+          tag: "Simulação · 2026",
+          title: "Um jogo de empresas para ensinar precificação",
+          summary: "Simulador de sala de aula que roda no navegador, sem instalação e sem internet.",
+          href: "https://github.com/eralcw/jogo_negocios_puc_nexos_agro"
+        },
+        {
+          label: "Garena",
+          tag: "Análise exploratória · 2026",
+          title: "Onde está o dinheiro num jogo gratuito",
+          summary: "Concentração de receita e escada de preços sobre um conjunto público e sintético.",
+          href: "https://github.com/eralcw/monetization_garena"
+        },
+        {
+          label: "SUSEP",
+          tag: "Engenharia de dados · 2026",
+          title: "Coleta com snapshot, contrato e rollback",
+          summary: "Pipeline de dados públicos da SUSEP com arquivos imutáveis e publicação reversível.",
+          href: "https://github.com/eralcw/akad_trainee"
+        }
+      ],
+
+      links: {
+        email: "clarewilche@outlook.com",
+        github: "https://github.com/eralcw",
+        linkedin: "https://www.linkedin.com/in/clare-wilche"
+      }
+    };
+
+    /* ============================================================
+       Cena
+       ============================================================ */
+
+    const COLORS = {
+      skyTop: 0xcfe8ff,
+      horizon: 0xfff4e6,
+      fog: 0xeaf2f6,
+      grass: 0x7fa670,
+      grassDark: 0x6e9462,
+      sand: 0xd8c7a6,
+      water: 0x5ca4c4,
+      trunk: 0x7a5a40,
+      pine: 0x3f6b4a,
+      pineLight: 0x4f7d55,
+      leaf: 0x5c8a56,
+      rock: 0xa9a79c,
+      gravel: 0x8c8c8c,
+      sleeper: 0x6f5138,
+      rail: 0x6b6e73,
+      train: 0xd94e3b,
+      cream: 0xf5efe6,
+      graphite: 0x2b2d42,
+      wood: 0x8a6a4f,
+      roof: 0xb34a3b,
+      lamp: 0xffe1a8
+    };
+
+    const MAT = {
+      hill: new THREE.MeshLambertMaterial({ color: 0x74996a, flatShading: true }),
+      water: new THREE.MeshLambertMaterial({ color: COLORS.water }),
+      trunk: new THREE.MeshLambertMaterial({ color: COLORS.trunk, flatShading: true }),
+      pine: new THREE.MeshLambertMaterial({ color: COLORS.pine, flatShading: true }),
+      pineLight: new THREE.MeshLambertMaterial({ color: COLORS.pineLight, flatShading: true }),
+      leaf: new THREE.MeshLambertMaterial({ color: COLORS.leaf, flatShading: true }),
+      rock: new THREE.MeshLambertMaterial({ color: COLORS.rock, flatShading: true }),
+      gravel: new THREE.MeshLambertMaterial({ color: COLORS.gravel, side: THREE.DoubleSide }),
+      sleeper: new THREE.MeshLambertMaterial({ color: COLORS.sleeper }),
+      rail: new THREE.MeshLambertMaterial({ color: COLORS.rail }),
+      train: new THREE.MeshLambertMaterial({ color: COLORS.train, flatShading: true }),
+      cream: new THREE.MeshLambertMaterial({ color: COLORS.cream, flatShading: true }),
+      graphite: new THREE.MeshLambertMaterial({ color: COLORS.graphite, flatShading: true }),
+      wood: new THREE.MeshLambertMaterial({ color: COLORS.wood, flatShading: true }),
+      roof: new THREE.MeshLambertMaterial({ color: COLORS.roof, flatShading: true }),
+      lamp: new THREE.MeshBasicMaterial({ color: COLORS.lamp }),
+      cloud: new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, fog: false })
+    };
+
+    const container = document.getElementById("scene");
+    const loader = document.getElementById("loader");
+    const fallback = document.getElementById("fallback");
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    } catch (error) {
+      fallback.classList.add("is-visible");
+      loader.classList.add("is-hidden");
+      throw error;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(COLORS.fog, 85, 175);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 500);
+
+    /* Céu ---------------------------------------------------------- */
+
+    function makeSkyTexture() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 16;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      const gradient = ctx.createLinearGradient(0, 0, 0, 256);
+      gradient.addColorStop(0, "#cfe8ff");
+      gradient.addColorStop(0.55, "#e4f0fa");
+      gradient.addColorStop(0.8, "#fbeadb");
+      gradient.addColorStop(1, "#fff4e6");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 16, 256);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }
+
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(260, 24, 16),
+      new THREE.MeshBasicMaterial({
+        map: makeSkyTexture(),
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false
+      })
+    );
+    scene.add(sky);
+
+    /* Luzes -------------------------------------------------------- */
+
+    const sun = new THREE.DirectionalLight(0xffe7c2, 2.3);
+    sun.position.set(60, 40, -35);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -80;
+    sun.shadow.camera.right = 80;
+    sun.shadow.camera.top = 80;
+    sun.shadow.camera.bottom = -80;
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 260;
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.02;
+    sun.shadow.camera.updateProjectionMatrix();
+    scene.add(sun);
+
+    scene.add(new THREE.HemisphereLight(0xcfe8ff, 0xc9a97a, 1.25));
+
+    /* Trilha e relevo ---------------------------------------------- */
+
+    const UP = new THREE.Vector3(0, 1, 0);
+
+    const trackCurve = new THREE.CatmullRomCurve3(
+      [
+        new THREE.Vector3(-26, 0.35, 6),
+        new THREE.Vector3(-16, 0.35, -16),
+        new THREE.Vector3(4, 0.35, -24),
+        new THREE.Vector3(22, 0.35, -10),
+        new THREE.Vector3(24, 0.35, 10),
+        new THREE.Vector3(10, 0.35, 24),
+        new THREE.Vector3(-10, 0.35, 22),
+        new THREE.Vector3(-24, 0.35, 16)
+      ],
+      true,
+      "catmullrom",
+      0.5
+    );
+
+    const trackLength = trackCurve.getLength();
+    const trackSamples = trackCurve.getSpacedPoints(340);
+
+    function distanceToTrack(x, z) {
+      let min = Infinity;
+      for (let i = 0; i < trackSamples.length; i += 1) {
+        const dx = trackSamples[i].x - x;
+        const dz = trackSamples[i].z - z;
+        const d = dx * dx + dz * dz;
+        if (d < min) min = d;
+      }
+      return Math.sqrt(min);
+    }
+
+    let seed = 90210;
+    function rand() {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    }
+
+    const LAKE = { x: -6, z: -4 };
+
+    function baseTerrain(x, z) {
+      return (
+        Math.sin(x * 0.045) * 1.7 +
+        Math.cos(z * 0.052) * 1.5 +
+        Math.sin((x + z) * 0.028) * 1.1 +
+        Math.sin(x * 0.11 + z * 0.09) * 0.5
+      ) * 0.85;
+    }
+
+    function terrainHeight(x, z) {
+      const corridor = Math.min(1, Math.max(0, (distanceToTrack(x, z) - 8) / 10));
+      let y = baseTerrain(x, z) * corridor;
+
+      const lakeDistance = Math.hypot(x - LAKE.x, z - LAKE.z);
+      if (lakeDistance < 17) {
+        const blend = Math.min(1, Math.max(0, (17 - lakeDistance) / 9));
+        y = y * (1 - blend) - 1.7 * blend;
+      }
+      return y;
+    }
+
+    /* Chão --------------------------------------------------------- */
+
+    const groundGeo = new THREE.PlaneGeometry(240, 240, 80, 80);
+    groundGeo.rotateX(-Math.PI / 2);
+
+    const groundPos = groundGeo.attributes.position;
+    const groundColors = new Float32Array(groundPos.count * 3);
+    const colorGrass = new THREE.Color(COLORS.grass);
+    const colorDark = new THREE.Color(COLORS.grassDark);
+    const colorSand = new THREE.Color(COLORS.sand);
+    const tmpColor = new THREE.Color();
+
+    for (let i = 0; i < groundPos.count; i += 1) {
+      const x = groundPos.getX(i);
+      const z = groundPos.getZ(i);
+      const y = terrainHeight(x, z);
+      groundPos.setY(i, y);
+
+      const mix = (Math.sin(x * 0.21 + z * 0.17) + 1) / 2;
+      tmpColor.copy(colorGrass).lerp(colorDark, mix);
+      if (y < -0.5) {
+        tmpColor.lerp(colorSand, Math.min(1, (-0.5 - y) / 1.0));
+      }
+      groundColors[i * 3] = tmpColor.r;
+      groundColors[i * 3 + 1] = tmpColor.g;
+      groundColors[i * 3 + 2] = tmpColor.b;
+    }
+
+    groundGeo.setAttribute("color", new THREE.BufferAttribute(groundColors, 3));
+    groundGeo.computeVertexNormals();
+
+    const ground = new THREE.Mesh(
+      groundGeo,
+      new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+    );
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const lake = new THREE.Mesh(new THREE.CircleGeometry(13, 44), MAT.water);
+    lake.rotation.x = -Math.PI / 2;
+    lake.position.set(LAKE.x, -0.55, LAKE.z);
+    lake.receiveShadow = true;
+    scene.add(lake);
+
+    /* Colinas ao fundo --------------------------------------------- */
+
+    for (let i = 0; i < 7; i += 1) {
+      const angle = (i / 7) * Math.PI * 2 + rand();
+      const radius = 82 + rand() * 22;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      const hill = new THREE.Mesh(new THREE.IcosahedronGeometry(13 + rand() * 8, 0), MAT.hill);
+      hill.position.set(x, terrainHeight(x, z) - 4, z);
+      hill.scale.set(2, 0.55, 1.8);
+      hill.rotation.y = rand() * Math.PI;
+      scene.add(hill);
+    }
+
+    /* Casas e moinho ----------------------------------------------- */
+
+    const houseSpots = [
+      { angle: 0.45, radius: 36, roof: COLORS.roof },
+      { angle: 1.2, radius: 44, roof: COLORS.train },
+      { angle: 2.0, radius: 34, roof: COLORS.roof },
+      { angle: 2.9, radius: 46, roof: COLORS.train },
+      { angle: 3.8, radius: 38, roof: COLORS.roof },
+      { angle: 4.7, radius: 44, roof: COLORS.train },
+      { angle: 5.5, radius: 35, roof: COLORS.roof }
+    ];
+
+    houseSpots.forEach((spot) => {
+      const x = Math.cos(spot.angle) * spot.radius;
+      const z = Math.sin(spot.angle) * spot.radius;
+      if (distanceToTrack(x, z) < 9) return;
+
+      const house = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.4, 3.8), MAT.cream);
+      body.position.y = 1.2;
+      body.castShadow = true;
+      body.receiveShadow = true;
+
+      const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(2.9, 1.7, 4),
+        new THREE.MeshLambertMaterial({ color: spot.roof, flatShading: true })
+      );
+      roof.position.y = 3.2;
+      roof.rotation.y = Math.PI / 4;
+      roof.castShadow = true;
+
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.3, 0.08), MAT.graphite);
+      door.position.set(0, 0.65, 1.92);
+
+      const windowA = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.08), MAT.lamp);
+      windowA.position.set(-1.0, 1.6, 1.92);
+      const windowB = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.08), MAT.lamp);
+      windowB.position.set(1.0, 1.6, 1.92);
+
+      const foundation = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.2, 4.0), MAT.graphite);
+      foundation.position.y = 0.2;
+
+      house.add(foundation, body, roof, door, windowA, windowB);
+      house.position.set(x, terrainHeight(x, z), z);
+      house.rotation.y = Math.atan2(-x, -z);
+      scene.add(house);
+    });
+
+    const windmill = new THREE.Group();
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.4, 9, 10), MAT.cream);
+    tower.position.y = 4.5;
+    tower.castShadow = true;
+    const millRoof = new THREE.Mesh(new THREE.ConeGeometry(2.1, 1.8, 10), MAT.roof);
+    millRoof.position.y = 9.9;
+    millRoof.castShadow = true;
+
+    const blades = new THREE.Group();
+    for (let i = 0; i < 4; i += 1) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.5, 5.2, 0.16), MAT.wood);
+      blade.position.y = 2.6;
+      blade.castShadow = true;
+      const holder = new THREE.Group();
+      holder.rotation.z = (i / 4) * Math.PI * 2;
+      holder.add(blade);
+      blades.add(holder);
+    }
+    blades.position.set(0, 8.2, 2.1);
+
+    windmill.add(tower, millRoof, blades);
+    windmill.position.set(48, terrainHeight(48, -36), -36);
+    windmill.rotation.y = 0.7;
+    scene.add(windmill);
+
+    /* Árvores ------------------------------------------------------ */
+
+    const blocked = houseSpots.map((spot) => ({
+      x: Math.cos(spot.angle) * spot.radius,
+      z: Math.sin(spot.angle) * spot.radius
+    }));
+
+    function isFree(x, z) {
+      if (Math.hypot(x - LAKE.x, z - LAKE.z) < 13) return false;
+      if (distanceToTrack(x, z) < 7) return false;
+      for (let i = 0; i < blocked.length; i += 1) {
+        if (Math.hypot(x - blocked[i].x, z - blocked[i].z) < 5) return false;
+      }
+      return true;
+    }
+
+    const pineSpots = [];
+    const roundSpots = [];
+    let attempts = 0;
+
+    while (pineSpots.length + roundSpots.length < 130 && attempts < 2800) {
+      attempts += 1;
+      const angle = rand() * Math.PI * 2;
+      const radius = 15 + rand() * 46;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      if (!isFree(x, z)) continue;
+      if (terrainHeight(x, z) < -0.3) continue;
+      const spot = { x, z, scale: 0.8 + rand() * 0.9, rotation: rand() * Math.PI };
+      if (rand() > 0.4) pineSpots.push(spot);
+      else roundSpots.push(spot);
+    }
+
+    const trunkGeo = new THREE.CylinderGeometry(0.15, 0.24, 1.2, 6);
+    const pineLowGeo = new THREE.ConeGeometry(1.0, 2.2, 7);
+    const pineHighGeo = new THREE.ConeGeometry(0.7, 1.7, 7);
+    const roundGeo = new THREE.IcosahedronGeometry(1.1, 0);
+
+    const totalTrees = pineSpots.length + roundSpots.length;
+    const trunks = new THREE.InstancedMesh(trunkGeo, MAT.trunk, totalTrees);
+    const pineLow = new THREE.InstancedMesh(pineLowGeo, MAT.pine, pineSpots.length);
+    const pineHigh = new THREE.InstancedMesh(pineHighGeo, MAT.pineLight, pineSpots.length);
+    const rounds = new THREE.InstancedMesh(roundGeo, MAT.leaf, roundSpots.length);
+
+    const dummy = new THREE.Object3D();
+    let trunkIndex = 0;
+
+    function placeTrunk(spot) {
+      dummy.position.set(spot.x, terrainHeight(spot.x, spot.z) + 0.6 * spot.scale, spot.z);
+      dummy.rotation.set(0, spot.rotation, 0);
+      dummy.scale.setScalar(spot.scale);
+      dummy.updateMatrix();
+      trunks.setMatrixAt(trunkIndex, dummy.matrix);
+      trunkIndex += 1;
+    }
+
+    pineSpots.forEach((spot, index) => {
+      placeTrunk(spot);
+      const base = terrainHeight(spot.x, spot.z);
+
+      dummy.position.set(spot.x, base + 1.9 * spot.scale, spot.z);
+      dummy.updateMatrix();
+      pineLow.setMatrixAt(index, dummy.matrix);
+
+      dummy.position.set(spot.x, base + 3.1 * spot.scale, spot.z);
+      dummy.updateMatrix();
+      pineHigh.setMatrixAt(index, dummy.matrix);
+    });
+
+    roundSpots.forEach((spot, index) => {
+      placeTrunk(spot);
+      dummy.position.set(spot.x, terrainHeight(spot.x, spot.z) + 2.0 * spot.scale, spot.z);
+      dummy.updateMatrix();
+      rounds.setMatrixAt(index, dummy.matrix);
+    });
+
+    trunks.instanceMatrix.needsUpdate = true;
+    pineLow.instanceMatrix.needsUpdate = true;
+    pineHigh.instanceMatrix.needsUpdate = true;
+    rounds.instanceMatrix.needsUpdate = true;
+    trunks.castShadow = true;
+    pineLow.castShadow = true;
+    pineHigh.castShadow = true;
+    rounds.castShadow = true;
+    scene.add(trunks, pineLow, pineHigh, rounds);
+
+    /* Arbustos, capim e pedras ------------------------------------- */
+
+    const bushGeo = new THREE.IcosahedronGeometry(0.55, 0);
+    const bushes = new THREE.InstancedMesh(bushGeo, MAT.leaf, 60);
+    for (let i = 0; i < 60; i += 1) {
+      const angle = rand() * Math.PI * 2;
+      const radius = 13 + rand() * 42;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      const y = Math.max(terrainHeight(x, z), -0.2);
+      dummy.position.set(x, y + 0.25, z);
+      dummy.rotation.set(rand() * 0.4, rand() * Math.PI, rand() * 0.4);
+      dummy.scale.setScalar(0.5 + rand() * 0.8);
+      dummy.updateMatrix();
+      bushes.setMatrixAt(i, dummy.matrix);
+    }
+    bushes.instanceMatrix.needsUpdate = true;
+    bushes.castShadow = true;
+    scene.add(bushes);
+
+    const grassGeo = new THREE.ConeGeometry(0.06, 0.55, 4);
+    const grassMat = new THREE.MeshLambertMaterial({ color: 0x6f915c, flatShading: true });
+    const grassBlades = new THREE.InstancedMesh(grassGeo, grassMat, 650);
+    for (let i = 0; i < 650; i += 1) {
+      const angle = rand() * Math.PI * 2;
+      const radius = 9 + rand() * 52;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      const y = terrainHeight(x, z);
+      dummy.position.set(x, y + 0.24, z);
+      dummy.rotation.set(rand() * 0.25 - 0.12, rand() * Math.PI, rand() * 0.25 - 0.12);
+      dummy.scale.set(0.8 + rand() * 1.4, 0.7 + rand() * 1.1, 0.8 + rand() * 1.4);
+      dummy.updateMatrix();
+      grassBlades.setMatrixAt(i, dummy.matrix);
+    }
+    grassBlades.instanceMatrix.needsUpdate = true;
+    scene.add(grassBlades);
+
+    const rockGeo = new THREE.IcosahedronGeometry(0.5, 0);
+    const rocks = new THREE.InstancedMesh(rockGeo, MAT.rock, 34);
+    for (let i = 0; i < 34; i += 1) {
+      const angle = rand() * Math.PI * 2;
+      const radius = 11 + rand() * 40;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      dummy.position.set(x, terrainHeight(x, z) + 0.2, z);
+      dummy.rotation.set(rand() * Math.PI, rand() * Math.PI, rand() * Math.PI);
+      dummy.scale.setScalar(0.5 + rand());
+      dummy.updateMatrix();
+      rocks.setMatrixAt(i, dummy.matrix);
+    }
+    rocks.instanceMatrix.needsUpdate = true;
+    rocks.castShadow = true;
+    scene.add(rocks);
+
+    /* Nuvens ------------------------------------------------------- */
+
+    const clouds = [];
+    const cloudGeo = new THREE.IcosahedronGeometry(1, 0);
+
+    for (let i = 0; i < 9; i += 1) {
+      const cloud = new THREE.Group();
+      const puffs = 3 + Math.floor(rand() * 3);
+      for (let j = 0; j < puffs; j += 1) {
+        const puff = new THREE.Mesh(cloudGeo, MAT.cloud);
+        puff.position.set(j * 1.5 - puffs * 0.7, rand() * 0.8, rand() * 1.6 - 0.8);
+        puff.scale.setScalar(1.6 + rand() * 1.4);
+        cloud.add(puff);
+      }
+      cloud.position.set(rand() * 140 - 70, 30 + rand() * 16, rand() * 140 - 70);
+      cloud.scale.setScalar(1.3 + rand() * 0.9);
+      scene.add(cloud);
+      clouds.push({ group: cloud, speed: 0.4 + rand() * 0.5 });
+    }
+
+    /* Trilhos: brita, dormentes e trilhos -------------------------- */
+
+    function sideVector(t) {
+      const tangent = trackCurve.getTangentAt(t);
+      return new THREE.Vector3().crossVectors(tangent, UP).normalize();
+    }
+
+    function buildBallast() {
+      const segments = 280;
+      const half = 1.75;
+      const positions = [];
+
+      for (let i = 0; i < segments; i += 1) {
+        const t0 = i / segments;
+        const t1 = (i + 1) / segments;
+        const p0 = trackCurve.getPointAt(t0);
+        const p1 = trackCurve.getPointAt(t1);
+        const s0 = sideVector(t0);
+        const s1 = sideVector(t1);
+
+        const a0 = p0.clone().addScaledVector(s0, -half); a0.y = 0.16;
+        const b0 = p0.clone().addScaledVector(s0, half); b0.y = 0.16;
+        const a1 = p1.clone().addScaledVector(s1, -half); a1.y = 0.16;
+        const b1 = p1.clone().addScaledVector(s1, half); b1.y = 0.16;
+
+        positions.push(a0.x, a0.y, a0.z, b0.x, b0.y, b0.z, a1.x, a1.y, a1.z);
+        positions.push(b0.x, b0.y, b0.z, b1.x, b1.y, b1.z, a1.x, a1.y, a1.z);
+      }
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geometry.computeVertexNormals();
+      const mesh = new THREE.Mesh(geometry, MAT.gravel);
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+    }
+
+    buildBallast();
+
+    function offsetCurve(offset) {
+      const points = [];
+      const total = 360;
+      for (let i = 0; i < total; i += 1) {
+        const t = i / total;
+        const point = trackCurve.getPointAt(t);
+        const side = sideVector(t);
+        points.push(point.clone().addScaledVector(side, offset));
+      }
+      return new THREE.CatmullRomCurve3(points, true, "catmullrom", 0.5);
+    }
+
+    [-0.62, 0.62].forEach((offset) => {
+      const rail = new THREE.Mesh(
+        new THREE.TubeGeometry(offsetCurve(offset), 500, 0.055, 5, true),
+        MAT.rail
+      );
+      rail.castShadow = true;
+      rail.receiveShadow = true;
+      scene.add(rail);
+    });
+
+    const sleeperCount = 230;
+    const sleeperGeo = new THREE.BoxGeometry(1.8, 0.12, 0.26);
+    const sleepers = new THREE.InstancedMesh(sleeperGeo, MAT.sleeper, sleeperCount);
+
+    for (let i = 0; i < sleeperCount; i += 1) {
+      const t = i / sleeperCount;
+      const point = trackCurve.getPointAt(t);
+      const tangent = trackCurve.getTangentAt(t);
+      dummy.position.set(point.x, 0.29, point.z);
+      dummy.rotation.set(0, Math.atan2(tangent.x, tangent.z), 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      sleepers.setMatrixAt(i, dummy.matrix);
+    }
+    sleepers.instanceMatrix.needsUpdate = true;
+    sleepers.castShadow = true;
+    sleepers.receiveShadow = true;
+    scene.add(sleepers);
+
+    /* Postes de luz e cercas --------------------------------------- */
+
+    function addLamp(t) {
+      const point = trackCurve.getPointAt(t);
+      const side = sideVector(t);
+      const outward = new THREE.Vector3(point.x, 0, point.z).normalize();
+      const dir = side.dot(outward) > 0 ? -1 : 1;
+      const x = point.x + side.x * 3.6 * dir;
+      const z = point.z + side.z * 3.6 * dir;
+
+      const group = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 3.2, 6), MAT.graphite);
+      pole.position.y = 1.6;
+      pole.castShadow = true;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), MAT.lamp);
+      head.position.y = 3.25;
+      group.add(pole, head);
+      group.position.set(x, 0, z);
+      scene.add(group);
+    }
+
+    [0.1, 0.24, 0.38, 0.52, 0.66, 0.8].forEach(addLamp);
+
+    function addFence(t) {
+      const point = trackCurve.getPointAt(t);
+      const tangent = trackCurve.getTangentAt(t);
+      const side = sideVector(t);
+      const outward = new THREE.Vector3(point.x, 0, point.z).normalize();
+      const dir = side.dot(outward) > 0 ? -1 : 1;
+
+      const group = new THREE.Group();
+      const base = point.clone().addScaledVector(side, 4.6 * dir);
+
+      for (let k = -2; k <= 2; k += 1) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.85, 5), MAT.wood);
+        post.position.copy(base).addScaledVector(tangent, k * 1.4);
+        post.position.y = terrainHeight(post.position.x, post.position.z) + 0.42;
+        post.castShadow = true;
+        group.add(post);
+      }
+
+      [0.45, 0.72].forEach((height) => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 5.6), MAT.wood);
+        rail.position.copy(base);
+        rail.position.y = terrainHeight(base.x, base.z) + height;
+        rail.rotation.y = Math.atan2(tangent.x, tangent.z);
+        group.add(rail);
+      });
+
+      scene.add(group);
+    }
+
+    [0.17, 0.31, 0.45, 0.59, 0.73, 0.87].forEach(addFence);
+
+    /* Estações ----------------------------------------------------- */
+
+    const stationAnchor = new THREE.Vector3();
+
+    function buildStation(project, index) {
+      const t = 0.03 + index * (1 / 7);
+      const point = trackCurve.getPointAt(t);
+      const tangent = trackCurve.getTangentAt(t);
+      const side = new THREE.Vector3().crossVectors(tangent, UP).normalize();
+      const outward = new THREE.Vector3(point.x, 0, point.z).normalize();
+      if (side.dot(outward) < 0) side.negate();
+
+      const group = new THREE.Group();
+      group.position.copy(point);
+      group.position.y = 0;
+      group.rotation.y = Math.atan2(-side.x, -side.z);
+
+      const platform = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.45, 2.2), MAT.wood);
+      platform.position.set(0, 0.22, -2.9);
+      platform.castShadow = true;
+      platform.receiveShadow = true;
+      group.add(platform);
+
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.08, 0.14), MAT.cream);
+      edge.position.set(0, 0.46, -1.86);
+      group.add(edge);
+
+      [-2.3, 2.3].forEach((x) => {
+        [-2.1, -3.7].forEach((z) => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.9, 6), MAT.graphite);
+          post.position.set(x, 1.35, z);
+          post.castShadow = true;
+          group.add(post);
+        });
+      });
+
+      [1, -1].forEach((dirZ) => {
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(5.9, 0.1, 1.5), MAT.roof);
+        panel.position.set(0, 2.55, -2.9 + dirZ * 0.62);
+        panel.rotation.x = dirZ * 0.42;
+        panel.castShadow = true;
+        group.add(panel);
+      });
+
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 0.42), MAT.cream);
+      seat.position.set(1.2, 0.82, -2.6);
+      group.add(seat);
+
+      [-1, 1].forEach((x) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.38), MAT.graphite);
+        leg.position.set(1.2 + x * 0.75, 0.57, -2.6);
+        group.add(leg);
+      });
+
+      const totem = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.35, 0.12), MAT.graphite);
+      totem.position.set(-1.7, 1.05, -4.4);
+      totem.castShadow = true;
+      group.add(totem);
+
+      const totemLight = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.07, 0.02), MAT.lamp);
+      totemLight.position.set(-1.7, 1.5, -4.33);
+      group.add(totemLight);
+
+      scene.add(group);
+
+      project.t = t;
+      project.station = group;
+      project.anchor = new THREE.Vector3(
+        point.x + side.x * 3.2,
+        3.3,
+        point.z + side.z * 3.2
+      );
+    }
+
+    CONFIG.projects.forEach(buildStation);
+
+    /* Trem --------------------------------------------------------- */
+
+    function makeWheels(parent, positions, radius) {
+      const geometry = new THREE.CylinderGeometry(radius, radius, 0.12, 10);
+      geometry.rotateZ(Math.PI / 2);
+      positions.forEach(([x, z]) => {
+        const wheel = new THREE.Mesh(geometry, MAT.graphite);
+        wheel.position.set(x, radius, z);
+        wheel.castShadow = true;
+        parent.add(wheel);
+      });
+    }
+
+    const locomotive = new THREE.Group();
+
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.28, 3.4), MAT.graphite);
+    chassis.position.y = 0.52;
+    chassis.castShadow = true;
+
+    const boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.9, 12), MAT.train);
+    boiler.rotation.x = Math.PI / 2;
+    boiler.position.set(0, 1.06, 0.55);
+    boiler.castShadow = true;
+
+    const boilerBand = new THREE.Mesh(new THREE.CylinderGeometry(0.57, 0.57, 0.12, 12), MAT.cream);
+    boilerBand.rotation.x = Math.PI / 2;
+    boilerBand.position.set(0, 1.06, 0.55);
+
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.1, 1.2), MAT.train);
+    cab.position.set(0, 1.16, -0.95);
+    cab.castShadow = true;
+
+    const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.12, 1.35), MAT.cream);
+    cabRoof.position.set(0, 1.77, -0.95);
+    cabRoof.castShadow = true;
+
+    const windowLeft = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.5), MAT.cream);
+    windowLeft.position.set(-0.73, 1.32, -0.95);
+    const windowRight = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.5), MAT.cream);
+    windowRight.position.set(0.73, 1.32, -0.95);
+
+    const chimney = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.55, 8), MAT.graphite);
+    chimney.position.set(0, 1.72, 1.15);
+    chimney.castShadow = true;
+
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), MAT.cream);
+    dome.position.set(0, 1.6, 0.15);
+
+    const headlight = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 10), MAT.lamp);
+    headlight.rotation.x = Math.PI / 2;
+    headlight.position.set(0, 1.1, 1.52);
+
+    const cowcatcher = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.5, 0.6), MAT.graphite);
+    cowcatcher.position.set(0, 0.32, 1.72);
+    cowcatcher.rotation.x = 0.5;
+
+    locomotive.add(
+      chassis,
+      boiler,
+      boilerBand,
+      cab,
+      cabRoof,
+      windowLeft,
+      windowRight,
+      chimney,
+      dome,
+      headlight,
+      cowcatcher
+    );
+    makeWheels(locomotive, [[-0.78, 1.0], [0.78, 1.0], [-0.78, 0.1], [0.78, 0.1], [-0.78, -0.9], [0.78, -0.9]], 0.32);
+    scene.add(locomotive);
+
+    function makeWagon() {
+      const wagon = new THREE.Group();
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.24, 2.9), MAT.graphite);
+      base.position.y = 0.52;
+      base.castShadow = true;
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.95, 2.8), MAT.train);
+      body.position.y = 1.1;
+      body.castShadow = true;
+
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.12, 3.0), MAT.cream);
+      roof.position.y = 1.63;
+      roof.castShadow = true;
+
+      [-0.73, 0.73].forEach((x) => {
+        const window = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.36, 1.4), MAT.cream);
+        window.position.set(x, 1.16, 0);
+        wagon.add(window);
+      });
+
+      wagon.add(base, body, roof);
+      makeWheels(wagon, [[-0.75, 0.9], [0.75, 0.9], [-0.75, -0.9], [0.75, -0.9]], 0.28);
+      scene.add(wagon);
+      return wagon;
+    }
+
+    const wagons = [makeWagon(), makeWagon()];
+
+    /* Fumaça -------------------------------------------------------- */
+
+    const smoke = [];
+    const smokeGeometry = new THREE.SphereGeometry(0.16, 8, 8);
+    for (let i = 0; i < 26; i += 1) {
+      const material = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false
+      });
+      const puff = new THREE.Mesh(smokeGeometry, material);
+      puff.visible = false;
+      puff.scale.setScalar(0.6);
+      scene.add(puff);
+      smoke.push({ mesh: puff, life: 0, max: 1.5, driftX: 0, driftZ: 0 });
+    }
+
+    let smokeTimer = 0;
+    let smokeIndex = 0;
+
+    function spawnSmoke() {
+      const puff = smoke[smokeIndex];
+      smokeIndex = (smokeIndex + 1) % smoke.length;
+
+      locomotive.updateMatrixWorld();
+      const origin = new THREE.Vector3(0, 2.05, 1.15).applyMatrix4(locomotive.matrixWorld);
+
+      puff.mesh.position.copy(origin);
+      puff.mesh.position.x += (rand() - 0.5) * 0.15;
+      puff.mesh.position.z += (rand() - 0.5) * 0.15;
+      puff.mesh.scale.setScalar(0.55);
+      puff.mesh.visible = true;
+      puff.mesh.material.opacity = 0.5;
+      puff.life = puff.max;
+      puff.driftX = (rand() - 0.5) * 0.5;
+      puff.driftZ = (rand() - 0.5) * 0.5;
+    }
+
+    function updateSmoke(dt) {
+      smokeTimer -= dt;
+      if (trainState.speed > 0.8 && smokeTimer <= 0) {
+        smokeTimer = 0.16;
+        spawnSmoke();
+      }
+
+      smoke.forEach((puff) => {
+        if (puff.life <= 0) return;
+        puff.life -= dt;
+        if (puff.life <= 0) {
+          puff.mesh.visible = false;
+          return;
+        }
+        puff.mesh.position.y += 0.85 * dt;
+        puff.mesh.position.x += puff.driftX * dt;
+        puff.mesh.position.z += puff.driftZ * dt;
+        puff.mesh.scale.multiplyScalar(1 + 0.9 * dt);
+        puff.mesh.material.opacity = 0.45 * (puff.life / puff.max);
+      });
+    }
+
+    /* Estado do trem ----------------------------------------------- */
+
+    const trainState = { t: 0, speed: 0, auto: null };
+    const keys = new Set();
+
+    function placeTrain() {
+      const spacing = 3.1 / trackLength;
+
+      [locomotive, wagons[0], wagons[1]].forEach((car, index) => {
+        const t = ((trainState.t - index * spacing) % 1 + 1) % 1;
+        const point = trackCurve.getPointAt(t);
+        const tangent = trackCurve.getTangentAt(t);
+        car.position.set(point.x, point.y + 0.05, point.z);
+        car.rotation.y = Math.atan2(tangent.x, tangent.z);
+      });
+    }
+
+    function updateTrain(dt) {
+      if (trainState.auto === null) {
+        let throttle = 0;
+        if (keys.has("w") || keys.has("arrowup")) throttle += 1;
+        if (keys.has("s") || keys.has("arrowdown")) throttle -= 1;
+
+        if (throttle > 0) {
+          trainState.speed += 6 * dt;
+        } else if (throttle < 0) {
+          trainState.speed -= 9 * dt;
+        } else {
+          trainState.speed -= trainState.speed * 0.9 * dt;
+        }
+      } else {
+        const remaining = ((trainState.auto.target - trainState.t) % 1 + 1) % 1;
+        const distance = remaining * trackLength;
+        const targetSpeed = Math.min(
+          CONFIG.maxSpeed,
+          Math.sqrt(Math.max(0, 2 * 2.2 * Math.max(0, distance - 0.05)))
+        );
+        trainState.speed += (Math.max(1.2, targetSpeed) - trainState.speed) * Math.min(1, dt * 2.4);
+
+        if (distance < 0.5) {
+          trainState.t = trainState.auto.target;
+          trainState.speed = 0;
+          trainState.auto = null;
+        }
+      }
+
+      trainState.speed = Math.max(0, Math.min(CONFIG.maxSpeed, trainState.speed));
+      trainState.t = (trainState.t + (trainState.speed * dt) / trackLength) % 1;
+      placeTrain();
+    }
+
+    /* Câmera -------------------------------------------------------- */
+
+    const cameraOffset = new THREE.Vector3(9, 10, 9);
+    const cameraTarget = new THREE.Vector3();
+    const desiredPosition = new THREE.Vector3();
+
+    camera.position.copy(locomotive.position).add(cameraOffset);
+    cameraTarget.copy(locomotive.position);
+
+    function updateCamera(dt) {
+      desiredPosition.copy(locomotive.position).add(cameraOffset);
+      const k = 1 - Math.pow(0.0025, dt);
+      camera.position.lerp(desiredPosition, k);
+      cameraTarget.lerp(locomotive.position, k);
+      camera.lookAt(cameraTarget);
+    }
+
+    /* Interface ----------------------------------------------------- */
+
+    const card = document.getElementById("card");
+    const cardClose = document.getElementById("card-close");
+    const cardKicker = document.getElementById("card-kicker");
+    const cardTitle = document.getElementById("card-title");
+    const cardText = document.getElementById("card-text");
+    const cardLink = document.getElementById("card-link");
+    const counter = document.getElementById("counter");
+    const counterPill = document.getElementById("counter-pill");
+    const labelsLayer = document.getElementById("labels");
+    const nextButton = document.getElementById("next");
+
+    const visited = new Set();
+    let currentProject = -1;
+
+    function updateCounter() {
+      counter.textContent = visited.size + " / " + CONFIG.projects.length;
+      counterPill.classList.toggle("is-done", visited.size === CONFIG.projects.length);
+    }
+
+    function openProject(index) {
+      const project = CONFIG.projects[index];
+      if (!project) return;
+      currentProject = index;
+      visited.add(index);
+      updateCounter();
+
+      cardKicker.textContent = project.tag;
+      cardTitle.textContent = project.title;
+      cardText.textContent = project.summary;
+      cardLink.href = project.href;
+
+      card.classList.add("is-open");
+      card.setAttribute("aria-hidden", "false");
+
+      playWhistle();
+      closeAbout();
+    }
+
+    function closeCard() {
+      card.classList.remove("is-open");
+      card.setAttribute("aria-hidden", "true");
+    }
+
+    cardClose.addEventListener("click", closeCard);
+
+    function goToStation(index) {
+      const project = CONFIG.projects[index];
+      if (!project) return;
+      const remaining = ((project.t - trainState.t) % 1 + 1) % 1;
+      if (remaining < 0.01) {
+        openProject(index);
+        return;
+      }
+      trainState.auto = { target: project.t };
+      trainState.speed = Math.max(trainState.speed, 1.4);
+    }
+
+    const labelElements = CONFIG.projects.map((project, index) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "label";
+      el.tabIndex = -1;
+      el.textContent = project.label;
+      el.addEventListener("click", () => goToStation(index));
+      labelsLayer.appendChild(el);
+      return el;
+    });
+
+    nextButton.addEventListener("click", () => {
+      let best = -1;
+      let bestDistance = Infinity;
+      CONFIG.projects.forEach((project, index) => {
+        const remaining = ((project.t - trainState.t) % 1 + 1) % 1;
+        if (remaining < 0.01) return;
+        if (remaining < bestDistance) {
+          bestDistance = remaining;
+          best = index;
+        }
+      });
+      if (best !== -1) goToStation(best);
+    });
+
+    /* Áudio e menu -------------------------------------------------- */
+
+    const menuBtn = document.getElementById("menu-btn");
+    const soundBtn = document.getElementById("sound-btn");
+    const about = document.getElementById("about");
+    const aboutClose = document.getElementById("about-close");
+
+    const sound = {
+      ctx: null,
+      master: null,
+      rumble: null,
+      rumbleFilter: null,
+      hiss: null,
+      noise: null,
+      music: null,
+      muted: localStorage.getItem("portfolio-mute") === "1",
+      started: false,
+      clackIn: 0.4,
+      birdIn: 7,
+      time: 0
+    };
+
+    function buildNoise(ctx) {
+      const length = Math.floor(ctx.sampleRate * 2);
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
+      return buffer;
+    }
+
+    function initAudio() {
+      if (sound.ctx) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+
+      const ctx = new AudioCtx();
+      sound.ctx = ctx;
+      sound.noise = buildNoise(ctx);
+
+      const master = ctx.createGain();
+      master.gain.value = sound.muted ? 0 : 0.9;
+      master.connect(ctx.destination);
+      sound.master = master;
+
+      const rumbleSrc = ctx.createBufferSource();
+      rumbleSrc.buffer = sound.noise;
+      rumbleSrc.loop = true;
+
+      const rumbleFilter = ctx.createBiquadFilter();
+      rumbleFilter.type = "lowpass";
+      rumbleFilter.frequency.value = 220;
+      rumbleFilter.Q.value = 0.7;
+
+      const rumbleGain = ctx.createGain();
+      rumbleGain.gain.value = 0;
+
+      rumbleSrc.connect(rumbleFilter);
+      rumbleFilter.connect(rumbleGain);
+      rumbleGain.connect(master);
+      rumbleSrc.start();
+
+      sound.rumble = rumbleGain;
+      sound.rumbleFilter = rumbleFilter;
+
+      const hissSrc = ctx.createBufferSource();
+      hissSrc.buffer = sound.noise;
+      hissSrc.loop = true;
+
+      const hissFilter = ctx.createBiquadFilter();
+      hissFilter.type = "highpass";
+      hissFilter.frequency.value = 2200;
+
+      const hissGain = ctx.createGain();
+      hissGain.gain.value = 0;
+
+      hissSrc.connect(hissFilter);
+      hissFilter.connect(hissGain);
+      hissGain.connect(master);
+      hissSrc.start();
+
+      sound.hiss = hissGain;
+
+      // Vento baixo, constante
+      const windSrc = ctx.createBufferSource();
+      windSrc.buffer = sound.noise;
+      windSrc.loop = true;
+
+      const windFilter = ctx.createBiquadFilter();
+      windFilter.type = "lowpass";
+      windFilter.frequency.value = 320;
+      windFilter.Q.value = 0.4;
+
+      const windGain = ctx.createGain();
+      windGain.gain.value = 0;
+
+      windSrc.connect(windFilter);
+      windFilter.connect(windGain);
+      windGain.connect(master);
+      windSrc.start(0, Math.random() * 1.5);
+
+      sound.wind = windGain;
+      sound.windFilter = windFilter;
+
+      // Folhas da floresta
+      const leavesSrc = ctx.createBufferSource();
+      leavesSrc.buffer = sound.noise;
+      leavesSrc.loop = true;
+
+      const leavesFilter = ctx.createBiquadFilter();
+      leavesFilter.type = "bandpass";
+      leavesFilter.frequency.value = 1700;
+      leavesFilter.Q.value = 0.5;
+
+      const leavesGain = ctx.createGain();
+      leavesGain.gain.value = 0;
+
+      leavesSrc.connect(leavesFilter);
+      leavesFilter.connect(leavesGain);
+      leavesGain.connect(master);
+      leavesSrc.start(0, Math.random() * 1.9);
+
+      sound.leaves = leavesGain;
+      sound.leavesFilter = leavesFilter;
+
+      if (CONFIG.music) {
+        const music = new Audio(CONFIG.music);
+        music.loop = true;
+        music.volume = 0.25;
+        sound.music = music;
+        if (!sound.muted) music.play().catch(function () {});
+      }
+
+      sound.started = true;
+    }
+
+    function resumeAudio() {
+      if (!sound.ctx) initAudio();
+      if (sound.ctx && sound.ctx.state === "suspended") sound.ctx.resume();
+      if (sound.music && !sound.muted && sound.music.paused) {
+        sound.music.play().catch(function () {});
+      }
+    }
+
+    function setMuted(value) {
+      sound.muted = value;
+      localStorage.setItem("portfolio-mute", value ? "1" : "0");
+
+      if (sound.ctx && sound.master) {
+        sound.master.gain.setTargetAtTime(value ? 0 : 0.9, sound.ctx.currentTime, 0.06);
+      }
+
+      if (sound.music) {
+        if (value) sound.music.pause();
+        else sound.music.play().catch(function () {});
+      }
+
+      soundBtn.classList.toggle("is-muted", value);
+      soundBtn.setAttribute("aria-pressed", String(value));
+      soundBtn.setAttribute("aria-label", value ? "Ativar som" : "Desativar som");
+    }
+
+    function playClack() {
+      if (!sound.ctx || sound.muted) return;
+      const ctx = sound.ctx;
+      const now = ctx.currentTime;
+
+      [0, 0.07].forEach(function (offset, index) {
+        const src = ctx.createBufferSource();
+        src.buffer = sound.noise;
+
+        const band = ctx.createBiquadFilter();
+        band.type = "bandpass";
+        band.frequency.value = 700 + Math.random() * 500;
+        band.Q.value = 1.1;
+
+        const gain = ctx.createGain();
+        const start = now + offset;
+        gain.gain.setValueAtTime(0, start);
+        gain.gain.linearRampToValueAtTime(index === 0 ? 0.09 : 0.06, start + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.08);
+
+        src.connect(band);
+        band.connect(gain);
+        gain.connect(sound.master);
+        src.start(start, Math.random() * 1.2, 0.12);
+        src.stop(start + 0.12);
+      });
+    }
+
+    function playWhistle() {
+      if (!sound.ctx || sound.muted) return;
+      const ctx = sound.ctx;
+      const start = ctx.currentTime;
+
+      [660, 880].forEach(function (freq, index) {
+        const osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, start);
+        osc.frequency.setValueAtTime(freq * 1.02, start + 0.08);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.9, start + 0.8);
+
+        const gain = ctx.createGain();
+        const level = index === 0 ? 0.06 : 0.04;
+        gain.gain.setValueAtTime(0, start);
+        gain.gain.linearRampToValueAtTime(level, start + 0.06);
+        gain.gain.setValueAtTime(level, start + 0.55);
+        gain.gain.exponentialRampToValueAtTime(0.0004, start + 0.92);
+
+        osc.connect(gain);
+        gain.connect(sound.master);
+        osc.start(start);
+        osc.stop(start + 0.95);
+      });
+    }
+
+    function playBird() {
+      if (!sound.ctx || sound.muted) return;
+      const ctx = sound.ctx;
+      const now = ctx.currentTime;
+      const base = 1700 + Math.random() * 900;
+
+      [0, 0.12, 0.26].forEach(function (offset) {
+        const osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(base, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(base * 1.3, now + offset + 0.06);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0, now + offset);
+        gain.gain.linearRampToValueAtTime(0.015, now + offset + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0003, now + offset + 0.09);
+
+        osc.connect(gain);
+        gain.connect(sound.master);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.1);
+      });
+    }
+
+    function updateAudio(dt) {
+      if (!sound.ctx || !sound.started || sound.muted) return;
+
+      sound.time += dt;
+
+      const speedRatio = Math.min(1, trainState.speed / CONFIG.maxSpeed);
+      const now = sound.ctx.currentTime;
+
+      const wind =
+        0.05 +
+        Math.sin(sound.time * 0.32) * 0.018 +
+        Math.sin(sound.time * 0.11 + 2) * 0.012;
+      sound.wind.gain.setTargetAtTime(Math.max(0.012, wind), now, 0.4);
+      sound.windFilter.frequency.setTargetAtTime(
+        260 + Math.sin(sound.time * 0.2) * 80,
+        now,
+        0.5
+      );
+
+      const leaves = 0.02 + Math.sin(sound.time * 0.7 + 1.2) * 0.008;
+      sound.leaves.gain.setTargetAtTime(Math.max(0, leaves), now, 0.3);
+
+      sound.rumble.gain.setTargetAtTime(0.03 + speedRatio * 0.2, now, 0.1);
+      sound.rumbleFilter.frequency.setTargetAtTime(180 + speedRatio * 220, now, 0.1);
+      sound.hiss.gain.setTargetAtTime(speedRatio * 0.03, now, 0.15);
+
+      if (trainState.speed > 0.6) {
+        sound.clackIn -= dt;
+        if (sound.clackIn <= 0) {
+          sound.clackIn = Math.max(0.14, 0.55 - speedRatio * 0.38);
+          playClack();
+        }
+      }
+
+      sound.birdIn -= dt;
+      if (sound.birdIn <= 0) {
+        sound.birdIn = 9 + Math.random() * 16;
+        playBird();
+      }
+    }
+
+    function onFirstGesture() {
+      resumeAudio();
+      window.removeEventListener("pointerdown", onFirstGesture);
+      window.removeEventListener("keydown", onFirstGesture);
+    }
+
+    window.addEventListener("pointerdown", onFirstGesture);
+    window.addEventListener("keydown", onFirstGesture);
+
+    soundBtn.classList.toggle("is-muted", sound.muted);
+    soundBtn.setAttribute("aria-pressed", String(sound.muted));
+    soundBtn.setAttribute("aria-label", sound.muted ? "Ativar som" : "Desativar som");
+
+    soundBtn.addEventListener("click", function () {
+      resumeAudio();
+      setMuted(!sound.muted);
+    });
+
+    function openAbout() {
+      closeCard();
+      about.classList.add("is-open");
+      about.setAttribute("aria-hidden", "false");
+      menuBtn.setAttribute("aria-expanded", "true");
+    }
+
+    function closeAbout() {
+      about.classList.remove("is-open");
+      about.setAttribute("aria-hidden", "true");
+      menuBtn.setAttribute("aria-expanded", "false");
+    }
+
+    menuBtn.addEventListener("click", function () {
+      if (about.classList.contains("is-open")) closeAbout();
+      else openAbout();
+    });
+
+    aboutClose.addEventListener("click", closeAbout);
+
+    function checkStations() {
+      let near = -1;
+
+      CONFIG.projects.forEach((project, index) => {
+        const raw = Math.abs(trainState.t - project.t);
+        const distance = Math.min(raw, 1 - raw);
+        if (distance < 0.009) near = index;
+      });
+
+      if (near !== -1 && near !== currentProject) {
+        openProject(near);
+      } else if (near === -1 && currentProject !== -1) {
+        currentProject = -1;
+      }
+    }
+
+    const projected = new THREE.Vector3();
+
+    function updateLabels() {
+      camera.updateMatrixWorld();
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      CONFIG.projects.forEach((project, index) => {
+        const el = labelElements[index];
+        const distance = project.anchor.distanceTo(locomotive.position);
+
+        if (distance > 20) {
+          el.style.opacity = "0";
+          el.classList.remove("is-on");
+          return;
+        }
+
+        projected.copy(project.anchor).project(camera);
+
+        if (projected.z > 1 || projected.z < -1) {
+          el.style.opacity = "0";
+          el.classList.remove("is-on");
+          return;
+        }
+
+        const x = (projected.x * 0.5 + 0.5) * width;
+        const y = (-projected.y * 0.5 + 0.5) * height;
+
+        if (x < -80 || x > width + 80 || y < -40 || y > height + 40) {
+          el.style.opacity = "0";
+          el.classList.remove("is-on");
+          return;
+        }
+
+        const opacity = Math.min(1, Math.max(0, (20 - distance) / 6));
+        el.style.left = x + "px";
+        el.style.top = y + "px";
+        el.style.opacity = opacity.toFixed(2);
+        el.classList.toggle("is-on", opacity > 0.15);
+      });
+    }
+
+    /* Teclado e scroll ---------------------------------------------- */
+
+    function onKeyDown(event) {
+      const key = event.key.toLowerCase();
+
+      if (key === "escape") {
+        closeCard();
+        closeAbout();
+        return;
+      }
+
+      if (key === "l") {
+        setMuted(!sound.muted);
+        return;
+      }
+
+      if (["w", "s", "arrowup", "arrowdown"].indexOf(key) === -1) return;
+      keys.add(key);
+      trainState.auto = null;
+      if (key.indexOf("arrow") === 0) event.preventDefault();
+    }
+
+    function onKeyUp(event) {
+      keys.delete(event.key.toLowerCase());
+    }
+
+    function onWheel(event) {
+      event.preventDefault();
+      trainState.auto = null;
+      trainState.speed = Math.max(
+        0,
+        Math.min(CONFIG.maxSpeed, trainState.speed + event.deltaY * 0.003)
+      );
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("blur", () => keys.clear());
+
+    /* Redimensionamento -------------------------------------------- */
+
+    function onResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    window.addEventListener("resize", onResize);
+
+    /* Loop ---------------------------------------------------------- */
+
+    const clock = new THREE.Clock();
+    let firstFrame = true;
+    let elapsed = 0;
+
+    function animate() {
+      const dt = Math.min(clock.getDelta(), 0.05);
+      elapsed += dt;
+
+      updateTrain(dt);
+      updateSmoke(dt);
+      updateCamera(dt);
+      checkStations();
+      updateLabels();
+      updateAudio(dt);
+
+      clouds.forEach((cloud) => {
+        cloud.group.position.x += cloud.speed * dt;
+        if (cloud.group.position.x > 90) cloud.group.position.x = -90;
+      });
+
+      blades.rotation.z += dt * 0.5;
+
+      renderer.render(scene, camera);
+
+      if (firstFrame) {
+        firstFrame = false;
+        loader.classList.add("is-hidden");
+      }
+    }
+
+    updateCounter();
+    placeTrain();
+    updateCamera(1);
+    renderer.setAnimationLoop(animate);
+  </script>
+</body>
+</html>
