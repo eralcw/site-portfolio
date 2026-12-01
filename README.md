@@ -10,6 +10,8 @@ Abra `index.html` no navegador. Ou, se preferir com servidor local:
 npx serve .
 ```
 
+Não há `npm install`. Se sobrou uma pasta `node_modules` de uma versão anterior do projeto, pode apagar: nada aqui usa ela.
+
 ## Deploy na Vercel
 
 Importe o repositório. Como não há `package.json`, a Vercel publica como site estático e serve o `index.html` na raiz.
@@ -38,7 +40,10 @@ Tudo o que é seu fica no objeto `CONFIG`, no começo do script, dentro do bloco
 
 - `name` — o nome no canto superior esquerdo.
 - `projects` — os sete projetos. Cada item tem `label` (texto da etiqueta), `tag`, `title`, `summary` e `href`. A posição na linha é calculada pela ordem do array.
-- `links` — e-mail, GitHub e LinkedIn. Os links do rodapé também aparecem no HTML, perto do fim do arquivo, se você quiser trocá-los lá.
+- `links` — e-mail, GitHub e LinkedIn. Esses valores são aplicados aos links do rodapé e do painel Sobre, que no HTML aparecem marcados com `data-link`.
+- `music` — caminho de uma música opcional (veja a seção Som).
+
+A bio do painel Sobre é texto fixo no HTML, logo depois do bloco `<div class="side">` — é ali que está "Graduado em Ciências Sociais pela Unifesp...".
 
 As cores do cenário ficam em `COLORS`, logo abaixo do CONFIG. A tipografia e a interface ficam no bloco `<style>`, no começo do arquivo.
 

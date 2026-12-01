@@ -483,9 +483,9 @@
   </aside>
 
   <div class="contact">
-    <a href="mailto:clarewilche@outlook.com">e-mail</a>
-    <a href="https://github.com/eralcw" target="_blank" rel="noreferrer">GitHub</a>
-    <a href="https://www.linkedin.com/in/clare-wilche" target="_blank" rel="noreferrer">LinkedIn</a>
+    <a href="mailto:clarewilche@outlook.com" data-link="email">e-mail</a>
+    <a href="https://github.com/eralcw" data-link="github" target="_blank" rel="noreferrer">GitHub</a>
+    <a href="https://www.linkedin.com/in/clare-wilche" data-link="linkedin" target="_blank" rel="noreferrer">LinkedIn</a>
   </div>
 
   <div class="side">
@@ -510,9 +510,9 @@
     <p>Graduado em Ciências Sociais pela Unifesp e estudante de Ciência de Dados e Inteligência Artificial na PUC-SP.</p>
     <p>Estagio na Bayer, onde automatizo processos e organizo dados regulatórios. Este site é um mundo 3D: um trem passa por sete estações, uma para cada projeto.</p>
     <ul class="about__list">
-      <li><a href="mailto:clarewilche@outlook.com">e-mail</a></li>
-      <li><a href="https://github.com/eralcw" target="_blank" rel="noreferrer">GitHub</a></li>
-      <li><a href="https://www.linkedin.com/in/clare-wilche" target="_blank" rel="noreferrer">LinkedIn</a></li>
+      <li><a href="mailto:clarewilche@outlook.com" data-link="email">e-mail</a></li>
+      <li><a href="https://github.com/eralcw" data-link="github" target="_blank" rel="noreferrer">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/clare-wilche" data-link="linkedin" target="_blank" rel="noreferrer">LinkedIn</a></li>
     </ul>
     <p class="about__keys">
       W/S ou scroll para dirigir<br>
@@ -1540,6 +1540,13 @@
     const counterPill = document.getElementById("counter-pill");
     const labelsLayer = document.getElementById("labels");
     const nextButton = document.getElementById("next");
+
+    document.querySelectorAll("[data-link]").forEach(function (link) {
+      const key = link.getAttribute("data-link");
+      const value = CONFIG.links[key];
+      if (!value) return;
+      link.href = key === "email" ? "mailto:" + value : value;
+    });
 
     const visited = new Set();
     let currentProject = -1;
