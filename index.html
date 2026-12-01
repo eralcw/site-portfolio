@@ -463,7 +463,7 @@
 
   <header class="top">
     <div class="identity">
-      <h1>Clarê Wilche</h1>
+      <h1 data-name>Clarê Wilche</h1>
       <p>Ciência de Dados e Inteligência Artificial · Ciências Sociais</p>
     </div>
     <div class="status">
@@ -506,7 +506,7 @@
   <aside class="about" id="about" aria-hidden="true" aria-label="Sobre">
     <button class="about__close" id="about-close" type="button">fechar</button>
     <p class="about__meta">Sobre</p>
-    <h2>Clarê Wilche</h2>
+    <h2 data-name>Clarê Wilche</h2>
     <p>Graduado em Ciências Sociais pela Unifesp e estudante de Ciência de Dados e Inteligência Artificial na PUC-SP.</p>
     <p>Estagio na Bayer, onde automatizo processos e organizo dados regulatórios. Este site é um mundo 3D: um trem passa por sete estações, uma para cada projeto.</p>
     <ul class="about__list">
@@ -1548,6 +1548,11 @@
       link.href = key === "email" ? "mailto:" + value : value;
     });
 
+    document.querySelectorAll("[data-name]").forEach(function (node) {
+      node.textContent = CONFIG.name;
+    });
+    document.title = CONFIG.name + " — portfólio";
+
     const visited = new Set();
     let currentProject = -1;
 
@@ -1867,10 +1872,10 @@
       const now = sound.ctx.currentTime;
 
       const wind =
-        0.05 +
-        Math.sin(sound.time * 0.32) * 0.018 +
-        Math.sin(sound.time * 0.11 + 2) * 0.012;
-      sound.wind.gain.setTargetAtTime(Math.max(0.012, wind), now, 0.4);
+        0.022 +
+        Math.sin(sound.time * 0.32) * 0.009 +
+        Math.sin(sound.time * 0.11 + 2) * 0.006;
+      sound.wind.gain.setTargetAtTime(Math.max(0.008, wind), now, 0.4);
       sound.windFilter.frequency.setTargetAtTime(
         260 + Math.sin(sound.time * 0.2) * 80,
         now,
